@@ -1,0 +1,8 @@
+site/fw/
+site/boot/
+site/img/
+site/manifest.json
+dist/
+node_modules/
+__pycache__/
+.update/

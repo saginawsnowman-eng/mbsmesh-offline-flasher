@@ -1,0 +1,81 @@
+name: Build the kit
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 7 * * 1"   # Mondays, early morning in Michigan
+permissions:
+  contents: read
+concurrency: kit-${{ github.ref }}
+jobs:
+  settings:
+    name: Settings match the online flasher
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tests/settings.py
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 build/refresh.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: python3 build/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          compression-level: 0
+          retention-days: 1
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - run: npm install --prefix tests --no-save puppeteer-core@24
+      - name: Unpack
+        if: runner.os != 'Windows'
+        run: mkdir unpacked && tar xJf dist/MBSmesh-offline-flasher.tar.xz -C unpacked
+      - name: Unpack
+        if: runner.os == 'Windows'
+        run: Expand-Archive dist/MBSmesh-offline-flasher.zip unpacked
+      - run: python tests/kit.py unpacked/MBSmesh-offline-flasher dist
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Publish if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # The firmware list holds today's date, so leave it out of the comparison.
+          gh release download --pattern SHA256SUMS --output old || touch old
+          if cmp -s <(grep -v site/manifest.json old) <(grep -v site/manifest.json dist/SHA256SUMS); then
+            echo "Nothing new. The current release stays."; exit 0
+          fi
+          gh release create "kit-$(date -u +%Y%m%d-%H%M)" dist/* --target "$GITHUB_SHA" --title "Offline kit $(date -u +%Y-%m-%d)" --notes "**Linux and Mac:** MBSmesh-offline-flasher.tar.xz. **Windows:** MBSmesh-offline-flasher.zip. Already have the kit? Run its Update launcher instead. Experimental: use at your own risk."

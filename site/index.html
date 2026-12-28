@@ -1,0 +1,657 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MBSmesh offline flasher</title>
+<link rel="icon" href="favicon.png">
+<style>
+/* Offline copy of the MBSmesh flasher. Everything on this page comes from this folder. */
+:root{color-scheme:dark;--bg:#0f1417;--card:#161d22;--code:#0b0f12;--line:#26323a;--text:#f1f5f9;--muted:#94a3b8;--teal:#22c58b;--purple:#8b5cf6;--gradient:linear-gradient(135deg,#22c58b,#8b5cf6)}
+*{box-sizing:border-box}
+body{font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);margin:0}
+header{text-align:center;padding:2rem 1rem 1.5rem;border-bottom:1px solid var(--line);background:radial-gradient(circle at top,rgba(34,197,139,.08),transparent 60%)}
+header img{width:160px;height:160px;border-radius:50%;box-shadow:0 0 30px rgba(139,92,246,.2)}
+h1{font-size:2.25rem;letter-spacing:.05em;margin:.8rem 0 .2rem;line-height:1.2}
+header p{color:var(--muted);margin:.2rem 0}
+main{max-width:40rem;margin:0 auto;padding:1.5rem 1rem}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;padding:1.25rem;margin-bottom:1.5rem}
+.box.purple{border-left-color:var(--purple)}
+h2{font-size:1.3rem;margin:0 0 .75rem;width:fit-content;background:var(--gradient);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2 small{-webkit-text-fill-color:var(--muted)}
+a{color:var(--teal)}
+label{display:block;margin:.6rem 0}
+input:not([type=checkbox]),select{display:block;width:100%;font:inherit;padding:.5rem;background:var(--code);color:var(--text);border:1px solid var(--line);border-radius:8px}
+input[type=checkbox]{accent-color:var(--teal)}
+button{font:inherit;font-weight:600;padding:.6rem 1.2rem;margin:.3rem 0;background:var(--code);color:var(--text);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+button:hover{border-color:var(--teal)}
+button:disabled{opacity:.5;cursor:default}
+#flash,#setup{background:var(--gradient);border:0;color:#fff}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.notice{border:1px solid var(--teal);border-radius:12px;padding:.2rem 1.25rem;margin-bottom:1.5rem;background:linear-gradient(90deg,rgba(34,197,139,.16),rgba(139,92,246,.22))}
+[hidden]{display:none!important}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;min-height:6rem;color:var(--teal);font-size:.9rem;margin:0 0 1.5rem}
+.warn{border:2px solid #f87171;border-radius:12px;padding:.2rem 1.25rem;margin-bottom:1.5rem}
+#manual>summary{cursor:pointer;margin:.5rem 0}
+#dfuflash{background:var(--gradient);border:0;color:#fff}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:.5rem;max-height:22rem;overflow:auto;padding:4px}
+#cards button{margin:0;font-size:.85rem}#cards button[aria-pressed=true]{outline:3px solid var(--teal)}
+#cards img{display:block;width:100%;height:6rem;object-fit:contain;background:#fff;border-radius:6px;margin-bottom:.3rem}
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:2000;background:var(--bg);border-top:2px solid var(--teal);padding:.4rem max(16px,env(safe-area-inset-right,0px)) calc(.4rem + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#dock>div{max-width:46rem;margin:0 auto}
+#dockbar{display:flex;gap:.5rem;align-items:center;justify-content:space-between}
+#dockbar button,#err button{margin:0;padding:.2rem .8rem;width:auto;font-size:.85rem}
+#log{min-height:0;height:8.5rem;overflow:auto;margin:.4rem 0 0;padding:.5rem .75rem}
+#dock.small #log{display:none}
+#err{max-width:min(34rem,calc(100vw - 32px));width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:2px solid #f87171;border-radius:12px;padding:1rem 1.25rem}
+#err::backdrop{background:rgba(0,0,0,.7)}
+#errtext{max-height:40vh;overflow:auto;min-height:0;margin:0 0 .75rem}
+#err label{display:flex;gap:.5rem;align-items:center;margin:0 0 .75rem}#err input{width:auto;margin:0}
+</style>
+</head><body>
+<header>
+<img src="logo.png" alt="MBS Mesh logo: Midland, Bay City, Saginaw" width="160" height="160">
+<h1>MBSmesh offline flasher</h1>
+<p>Adapted from Keymind Cascade</p>
+<p><strong>No internet needed.</strong> Firmware <span id="fwver"></span></p>
+<p><a id="other" href="/thumb">Switch to Thumb Mesh settings</a></p>
+</header>
+<main>
+<div class="warn" id="noserial" hidden>
+<p><strong>This browser can’t talk to USB boards.</strong> Open this same address in Chromium, Google Chrome or Edge. In Brave, open <code>brave://flags</code>, search for “Web Serial API”, enable it and restart Brave.</p>
+</div>
+<div class="box">
+<h2>About this project</h2>
+<div id="about">
+<p>This copy of the MBSmesh flasher runs entirely from this computer, for when the internet or the grid is down. It installs Keymind Cascade firmware and applies the MBS voluntary settings to repeaters and companions over a USB cable.</p>
+<p>Left out because they need the internet: the duplicate ID check, the map, address search and “use my location”.</p>
+</div>
+</div>
+
+<div class="notice">
+<p><strong>Experimental. Use at your own risk.</strong> Neither MBSmesh nor its admins are responsible for any adverse outcomes, including damaged devices, lost data or network problems.</p>
+<label><input type="checkbox" id="agree"> I understand and accept this</label>
+</div>
+
+<div class="box purple">
+<p>Use Chromium, Chrome or Edge, and a USB data cable (some cables only charge).</p>
+<label>What are you setting up?<select id="role">
+<option value="repeater">Repeater: a fixed relay for the mesh</option>
+<option value="companion">Companion: your own radio, used with a phone</option></select></label>
+<h2>1. Flash Keymind Cascade <small id="ver"></small></h2>
+<label>Find your board<input id="search" type="search" placeholder="For example: T096, RAK, Heltec v3"></label>
+<div id="cards"></div>
+<p>Selected: <strong id="picked">none</strong></p>
+<select id="board" hidden><option value=""></option></select>
+<label id="buildbox" hidden>Firmware option<select id="build"></select></label>
+<div id="bootbox" hidden>
+<p><strong>First, update the bootloader (recommended for this nRF52 board).</strong> OTAFIX <span id="bootver"></span> for <span id="bootname"></span>.</p>
+<ol>
+<li>Back up anything you want to keep: identity key, settings, contacts and channels. You may have to reinstall the firmware and set up again.</li>
+<li><span class="howreset"></span> A USB drive appears. Open <code>INFO_UF2.TXT</code> on it to check the board and current version.</li>
+<li id="sense" hidden><strong>XIAO nRF52840: check the Board-ID line first.</strong> If it says <strong>Sense</strong>, the button below has the wrong file for your board. Use <a id="sensefile" download>oltaco’s Sense file</a> instead (included in this kit).</li>
+<li>Save the file below, drag it onto that drive and wait for the board to restart. Don’t unplug it while it copies.</li>
+<li>Then flash the firmware.</li>
+</ol>
+<button type="button" id="boot">Save bootloader update</button>
+</div>
+<label><input type="checkbox" id="erase"> Erase everything first (ESP32 first install)</label>
+<div id="dfubox" hidden>
+<p><strong>Flash over USB (easiest).</strong> Plug the board in, then click the two buttons in order. Each time, pick the board in the list the browser shows.</p>
+<button type="button" id="dfumode">1. Put board in update mode</button>
+<button type="button" id="dfuflash">2. Flash firmware</button>
+<p><strong>Got an error, or button 1 did nothing?</strong> <span class="howreset"></span> Then click “2. Flash firmware”.</p>
+</div>
+<details id="manual" open>
+<summary hidden>Or copy the file yourself (drag and drop)</summary>
+<ol id="uf2steps" hidden>
+<li>The button below only saves the file to your Downloads folder. It does not flash the board.</li>
+<li><span class="howreset"></span> The USB drive appears.</li>
+<li>Drag the saved <code>.uf2</code> file onto that drive and wait for the drive to disappear.</li>
+<li>Then click “My board is already flashed”.</li>
+</ol>
+<button id="flash">Flash firmware</button>
+</details>
+<button type="button" id="done">My board is already flashed</button>
+</div>
+<section id="step2" class="box" hidden>
+<h2>2. Configure</h2>
+<label><span id="namelabel">Repeater name (up to 11 characters, “ mbsmesh.com” is added)</span><input id="name" maxlength="11"></label>
+<label class="rep"><input type="checkbox" id="adddomain" checked> Add <span class="domain">mbsmesh.com</span> to the name</label>
+<p class="rep">Will show as: <strong id="preview">mbsmesh.com</strong></p>
+<p>Location is optional. Type it in decimal degrees, for example 43.4195 and -83.9508. A phone’s GPS or compass app can show it without internet. In Michigan the longitude starts with a minus sign.</p>
+<p class="rep">Leave both empty to add the location later with “Check or change settings”.</p>
+<label>Latitude<input id="lat" type="number" step="any"></label>
+<label>Longitude<input id="lon" type="number" step="any"></label>
+<label class="comp" hidden>Bluetooth PIN (six digits, your own choice)<input id="pin" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+<label class="rep">Admin password<input id="pw" type="password" maxlength="15"></label>
+<label class="rep">Site type<select id="delay">
+<option value="0.8,0.4">Suburban rooftop, 5–10 neighbors</option>
+<option value="2,2">Water or commercial tower, 20+ neighbors</option>
+<option value="1.5,1">Grain elevator, silo, tall barn, 10–20</option>
+<option value="0.3,0.1">Low or local, 1–3 neighbors</option>
+<option value="3,2.5">Mobile</option></select></label>
+<button id="setup">Set up repeater</button>
+<button id="verify" class="rep" disabled>Verify after reboot</button>
+<div class="comp" hidden>
+<p>Then, in the MeshCore phone app:</p>
+<ol id="companionsteps"><li>Pair over Bluetooth with your new PIN.</li><li>Add the public channel <code>#mbsmesh</code>.</li><li>Leave region scope blank.</li><li>Send an advert and say hi.</li></ol>
+</div>
+</section>
+<div class="box" id="tools">
+<h2>Already running? Check or change settings</h2>
+<p>For a board that already has Keymind Cascade. Checking changes nothing, and the board’s identity key is never changed here.</p>
+<label>What is it?<select id="trole"><option value="repeater">Repeater</option><option value="companion">Companion</option></select></label>
+<button id="check">Check this board</button>
+<div id="results" hidden>
+<p id="summary"></p>
+<div id="report"></div>
+<details><summary>Change name, location or <span id="secretword">password</span></summary>
+<p>Leave a box empty to keep what the board has.</p>
+<label><span id="tnamelabel">Name (up to 11 characters, “ mbsmesh.com” is added)</span><input id="tname" maxlength="11"></label>
+<label class="trep"><input type="checkbox" id="tadddomain" checked> Add <span class="domain">mbsmesh.com</span> to the name</label>
+<label>Latitude<input id="tlat" type="number" step="any"></label>
+<label>Longitude<input id="tlon" type="number" step="any"></label>
+<label class="trep">New admin password<input id="tpw" type="password" maxlength="15" autocomplete="new-password"></label>
+<label class="tcomp" hidden>New Bluetooth PIN (six digits)<input id="tpin" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+<label class="trep">Timing for site type<select id="tdelay"><option value="">Keep as it is</option></select></label>
+</details>
+<button id="apply">Apply ticked and filled-in changes</button>
+</div>
+</div>
+
+
+<div class="box">
+<h2>Questions or problems?</h2>
+<p>When you’re back online, email flasher@mbsmesh.com. Tell us your board and what the Messages box said. Never send passwords or a board’s private key.</p>
+</div>
+
+<div class="box purple">
+<h2>Credits</h2>
+<p>This project stands on other people’s work. MBSmesh did not write the firmware.</p>
+<ul>
+<li>MeshCore (github.com/meshcore-dev/MeshCore) firmware, © 2025 Scott Powell / rippleradios.com and contributors (MIT)</li>
+<li>Keymind Cascade builds published by mikecarper (github.com/mikecarper/MeshCore/releases), downloaded unmodified</li>
+<li>OTAFIX nRF52 bootloader (github.com/mikecarper/Adafruit_nRF52_Bootloader_OTAFIX) (MIT), published by mikecarper, building on oltaco’s OTAFIX (github.com/oltaco/Adafruit_nRF52_Bootloader_OTAFIX) and the Adafruit nRF52 bootloader</li>
+<li>USB flashing for nRF52 boards adapted from the MeshCore web flasher (github.com/meshcore-dev/flasher.meshcore.io), © 2025 Rastislav Vysoky (MIT)</li>
+<li>Board names and pictures from the MeshCore web flasher (github.com/meshcore-dev/flasher.meshcore.io), © 2025 Rastislav Vysoky (MIT)</li>
+<li>esptool-js (github.com/espressif/esptool-js) by Espressif (Apache-2.0)</li>
+</ul>
+<p><a href="licenses.txt">Licence texts</a></p>
+</div>
+</main>
+<div id="dock" hidden><div>
+<div id="dockbar"><strong>Messages</strong><button type="button" id="dockhide" aria-expanded="true">Hide</button></div>
+<pre id="log" aria-live="polite" tabindex="0"></pre>
+</div></div>
+<dialog id="err" aria-labelledby="errtitle">
+<h2 id="errtitle">That didn’t work</h2>
+<pre id="errtext"></pre>
+<label><input type="checkbox" id="errread"> I’ve read this</label>
+<button type="button" id="errclose" disabled>Close</button> <button type="button" id="errcopy">Copy message</button>
+</dialog>
+
+<script type="module">
+// The same page serves two groups. /thumb is Thumb Mesh's test page: its own home region,
+// a default region for companions, and nothing added to names.
+const THUMB=/^\/thumb(\.html)?\/?$/.test(location.pathname);
+const GROUP=THUMB?"Thumb Mesh":"MBS", HOME=THUMB?"thumb":"mbs";
+const DOMAIN=THUMB?"thumbmesh.com":"mbsmesh.com";
+// Repeater names get the group's domain unless the box is unticked. A name has 23 bytes to spare.
+const suffix=box=>$(box).checked?" "+DOMAIN:"";
+const nameMax=box=>23-suffix(box).length;
+const nameRule=box=>"up to "+nameMax(box)+" characters"+(suffix(box)?", “"+suffix(box)+"” is added":"");
+const SCOPE=THUMB?"mi":""; // companion's default region
+// MBS Mesh settings (match mbsmesh.com/#repeater-settings)
+const SETTINGS=["set radio 910.525,62.5,7,5","set path.hash.mode 1","set advert.interval 240",
+"set flood.advert.interval 24","set agc.reset.interval 500","set flood.max.unscoped 5","set guest.password ","set rxdelay 3","set dutycycle 100","set powersaving off",
+"region put midwest","region put mi midwest","region put mi-central mi","region put mbs mi-central",
+"region allowf *","region home mbs","region save"];
+// Thumb Mesh uses the same list with its own name for the home region.
+if(THUMB) SETTINGS.forEach((x,i)=>SETTINGS[i]=x.replace(/\bmbs$| mbs(?= )/,m=>m.replace("mbs","thumb")));
+const $=id=>document.getElementById(id), log=t=>{
+  const l=$("log"); l.textContent+=t+"\n"; $("dock").hidden=false; l.scrollTop=l.scrollHeight;
+  document.body.style.paddingBottom=$("dock").offsetHeight+"px";
+};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let manifest, port, reader, buf="", expected, talkingToCompanion=false;
+
+if(THUMB){
+  document.title="Thumb Mesh offline flasher (test)"; document.querySelector("h1").textContent="Thumb Mesh offline flasher (test)";
+  document.querySelector('img[src="logo.png"]').remove();
+  $("other").href="/"; $("other").textContent="Switch to MBS settings";
+  $("about").textContent="A test copy of the MBSmesh offline flasher with Thumb Mesh settings. It runs entirely from this computer. It installs Keymind Cascade firmware, puts repeaters in the thumb home region and sets companions to the mi region. Radio and other settings match the MBS page. Repeater names get thumbmesh.com added unless you untick the box.";
+  $("companionsteps").innerHTML="<li>Pair over Bluetooth with your new PIN.</li><li>Check your region scope is <code>mi</code>.</li><li>Send an advert and say hi.</li>";
+}
+// Name boxes: keep the hints, length limit and preview in step with the tick boxes.
+function naming(){
+  for(const e of document.querySelectorAll(".domain")) e.textContent=DOMAIN;
+  if(!companion()){
+    $("name").maxLength=nameMax("adddomain"); $("namelabel").textContent="Repeater name ("+nameRule("adddomain")+")";
+    $("preview").textContent=(shortName()+suffix("adddomain")).trim();
+  }
+  if(!tcomp()){$("tname").maxLength=nameMax("tadddomain"); $("tnamelabel").textContent="Name ("+nameRule("tadddomain")+")"}
+}
+$("adddomain").onchange=$("tadddomain").onchange=()=>naming();
+
+fetch("manifest.json",{cache:"no-store"}).then(r=>r.json()).then(m=>{
+  manifest=m; $("ver").textContent=m.version; $("fwver").textContent=m.version+", collected "+m.collected;
+  $("sensefile").href=m.sense.file; $("sensefile").download=m.sense.name;
+  showBoards();
+}).catch(()=>log("Couldn't load the firmware list. Is the start window still open?"));
+
+const companion=()=>$("role").value==="companion";
+const files=()=>(companion()?manifest.companions:manifest.boards)||{};
+const pretty=b=>b.replace(/_companion_radio(_full)?/,"").replaceAll("_"," ").trim();
+
+const BUILD=/-(full-usb-wifi-ota|full-logging-ota|full-ota|reduced-ota reduced sensors)$/;
+function choose(b){$("board").value=b;showBoot(b)}
+function offer(builds){
+  const standard=builds.find(b=>b.includes("-reduced-ota"))||builds[0];
+  $("build").textContent="";
+  for(const b of [standard,...builds.filter(x=>x!==standard)])
+    $("build").add(new Option(b.includes("-reduced-ota")?"Standard (recommended)":"Extra sensor support",b));
+  $("buildbox").hidden=builds.length<2; choose(standard);
+}
+$("build").onchange=()=>choose($("build").value);
+
+function showBoards(){
+  $("buildbox").hidden=true;
+  $("cards").textContent=""; $("board").length=1; $("board").value=""; $("picked").textContent="none"; showBoot("");
+  if(!manifest) return;
+  const m=manifest;
+  // One card per board. Builds that differ only in sensor support share it.
+  const groups=new Map();
+  for(const b of Object.keys(files()).sort()){
+    $("board").add(new Option(b,b));
+    const g=b.replace(BUILD,""); groups.set(g,[...(groups.get(g)||[]),b]);
+  }
+  for(const [g,builds] of groups){
+    const info=m.info?.[builds[0]]||{};
+    // Drop "no external sensors" from the label unless a build with them also exists.
+    const plain=g.replace("_no_external_sensors",""), short=groups.has(plain)?g:plain;
+    const label=info.name||pretty(short);
+    const card=document.createElement("button"); card.type="button"; card.setAttribute("aria-pressed","false");
+    card.dataset.find=(label+" "+builds.join(" ")).toLowerCase().replace(/[^a-z0-9]/g,"");
+    if(info.img){const i=document.createElement("img");i.src=info.img;i.alt="";i.loading="lazy";card.append(i)}
+    card.append(label);
+    if(info.name){const v=document.createElement("small");v.style.display="block";v.textContent=pretty(short);card.append(v)}
+    card.onclick=()=>{
+      $("picked").textContent=pretty(short);
+      for(const c of $("cards").children)c.setAttribute("aria-pressed",c===card);
+      offer(builds);
+    };
+    $("cards").append(card);
+  }
+  $("search").oninput();
+}
+
+const bootFor=b=>manifest?.boot?.[manifest.hardware?.[b]];
+const dfuFor=b=>files()[b]?.endsWith(".uf2")?manifest?.dfu?.[files()[b]]:undefined;
+function showBoot(b){
+  // UF2 boards can't be flashed from the browser: say so before they click.
+  const uf2=!!files()[b]?.endsWith(".uf2");
+  $("uf2steps").hidden=!uf2; $("erase").parentElement.hidden=uf2; $("flash").textContent=uf2?"Save firmware file":"Flash firmware";
+  // Boards with a USB update package flash from the page; drag and drop stays available underneath.
+  const usb=!!dfuFor(b);
+  for(const e of document.querySelectorAll(".howreset")) e.textContent=resetHelp(b);
+  $("dfubox").hidden=!usb; $("manual").open=!usb; $("manual").querySelector("summary").hidden=!usb;
+  const x=bootFor(b); $("bootbox").hidden=!x; $("sense").hidden=!x?.name.includes("xiao_nrf52840_ble");
+  if(x){$("bootver").textContent=x.version.replace(/^v[\d.]+-OTAFIX/,"");$("bootname").textContent=x.label}
+}
+// How each board gets into update mode by hand. UF2 boards only; ESP32 boards don't need it.
+const RESET=[
+  [/t1000/i,"The T1000-E has no reset button: hold its button and reconnect the charging cable twice quickly."],
+  [/meshtracker_x1/i,"The MeshTracker X1 has one button: plug in USB, then hold the button as it starts and keep holding for 3 seconds."],
+  [/pico|rp2040|rak_11310/i,"Unplug the board, hold its BOOT button, plug USB back in, then let go."],
+  [/xiao|ikoka/i,"Double-tap the tiny reset button next to the USB socket on the XIAO."],
+  [/rak_(4631|3401)/i,"Double-press the reset button on the RAK base board."],
+  [/sensecap_solar/i,"Double-click the RST button (not the power button), then give the drive up to 15 seconds to appear."],
+  [/wiotrackerl1/i,"Double-press the Reset button on the Wio Tracker L1."],
+  [/promicro/i,"Double-press reset. If your Pro Micro build has no reset button, touch the RST pin to GND twice quickly."],
+  [/heltec/i,"Double-press the RST button on the Heltec board."],
+  [/echo/i,"Double-press the reset button on the T-Echo."]];
+const resetHelp=b=>(RESET.find(([re])=>re.test(manifest?.hardware?.[b]||b))||[,"Double-press the board's reset button quickly."])[1];
+// What to try when a freshly flashed board doesn't answer over USB.
+const wake=()=>{
+  const hw=manifest?.hardware?.[$("board").value]||$("board").value;
+  if(/t096/i.test(hw)) return "On the T096, press the button on the opposite side from the reset button twice, wait 10 seconds and try again.";
+  if(/t1000/i.test(hw)) return "Unplug the T1000-E, plug it back in, wait 30 seconds and try again.";
+  return "Unplug the board and plug it back in (if it has a battery, press reset instead), wait 10 seconds and try again.";
+};
+function download(path,name){const a=document.createElement("a");a.href=path;a.download=name||"";a.click()}
+$("dockhide").onclick=()=>{
+  const small=$("dock").classList.toggle("small");
+  $("dockhide").textContent=small?"Show":"Hide"; $("dockhide").setAttribute("aria-expanded",!small);
+  document.body.style.paddingBottom=$("dock").offsetHeight+"px";
+};
+// Errors stop you until you confirm you've read them.
+function showError(text){
+  log(text); $("errtext").textContent=text; $("errread").checked=false; $("errclose").disabled=true;
+  $("errcopy").textContent="Copy message"; if(!$("err").open) $("err").showModal();
+}
+$("errread").onchange=()=>$("errclose").disabled=!$("errread").checked;
+$("errclose").onclick=()=>$("err").close();
+$("errcopy").onclick=()=>navigator.clipboard.writeText($("errtext").textContent).then(()=>$("errcopy").textContent="Copied",()=>$("errcopy").textContent="Select the text to copy it");
+// Escape must not skip the tick box.
+$("err").addEventListener("cancel",e=>e.preventDefault());
+$("err").addEventListener("keydown",e=>{if(e.key==="Escape")e.preventDefault()});
+$("boot").onclick=()=>{
+  if(!agreed()) return;
+  const x=bootFor($("board").value); if(!x) return;
+  download(x.file,x.name); log("Saved "+x.name+" to your Downloads folder. Drag it onto the board's USB drive.");
+};
+$("role").onchange=()=>{
+  const c=companion();
+  for(const e of document.querySelectorAll(".rep"))e.hidden=c;
+  for(const e of document.querySelectorAll(".comp"))e.hidden=!c;
+  $("name").maxLength=31; $("name").value="";
+  if(c) $("namelabel").textContent="Your name on the mesh, for example first name and town"; else naming();
+  $("setup").textContent=c?"Set up companion":"Set up repeater";
+  expected=undefined; $("verify").disabled=true; showBoards();
+};
+
+async function open(retry){
+  port=retry||await navigator.serial.requestPort();
+  await port.open({baudRate:115200});
+  reader=port.readable.getReader();
+  const r=reader, d=new TextDecoder();
+  (async()=>{try{for(;;){const{value,done}=await r.read();if(done)break;buf+=d.decode(value,{stream:true})}}catch{}})();
+  await wait(2000);
+  if(!port.writable&&!retry){const p=port; await close(); await wait(3000); return open(p)}
+  await write("");
+  log("Waiting for the board to answer...");
+  let heard="";
+  for(let i=0;i<15;i++){
+    // A companion already talking to an app needs asking for its text terminal.
+    if(talkingToCompanion&&i===3){await write("+++MESHCORE-TERM-START");await wait(1000)}
+    buf=""; await write("ver"); await wait(1500); heard+=buf;
+    if(buf.includes("->")){log("Board firmware "+buf.split("->").pop().trim());return}
+  }
+  throw new Error("No answer from the board. "+wake()+" Check you picked the right USB port."+(heard.trim()?"\nThe board sent: "+heard.slice(-300):"\nThe board sent nothing."));
+}
+async function write(t){if(!port?.writable)throw new Error("USB connection lost. Unplug the board, plug it back in, wait 10 seconds and click the button again.");const w=port.writable.getWriter();await w.write(new TextEncoder().encode(t+"\r"));w.releaseLock()}
+async function close(){try{await reader.cancel();reader.releaseLock();await port.close()}catch{} port=null}
+// Send one command and wait for its answer. Saving a setting can take a few seconds.
+async function send(t){
+  await wait(100); buf=""; await write(t);
+  for(let i=0;i<100;i++){
+    await wait(100);
+    if(/^[ \t]*(->|>|OK)[^\n]*\n/m.test(buf.replaceAll(t,""))) break;
+  }
+  await wait(300);
+}
+async function cmd(t,secret){
+  await send(t);
+  const shown=secret?t.split(" ").slice(0,-1).join(" ")+" ****":t;
+  const reply=buf.replaceAll(t,""); // ignore the echo of what was typed
+  if(!/->|^\s*OK/m.test(reply)||/ERROR|Error|unknown|\bErr\b/.test(reply)) throw new Error("Command failed: "+shown+(secret?"":"\n"+buf));
+  log("ok: "+shown); return buf;
+}
+async function publicKey(){
+  const m=(await cmd("get public.key")).match(/->\s*>?\s*([0-9a-f]{64})/i);
+  if(!m) throw new Error("Couldn't read the public key.");
+  return m[1].toLowerCase();
+}
+function reveal(){$("step2").hidden=false;$("done").hidden=true}
+const agreed=()=>$("agree").checked||(log("Tick the box accepting the risk notice near the top first."),false);
+$("done").onclick=()=>{if(agreed())reveal()};
+
+$("search").oninput=()=>{
+  const q=$("search").value.toLowerCase().replace(/[^a-z0-9]/g,"");
+  for(const c of $("cards").children)c.hidden=!c.dataset.find.includes(q);
+};
+
+// An advert with a location fits 23 bytes of name, so the added domain shortens what you can type.
+function shortName(value=$("name").value,box="adddomain"){
+  let n=(suffix(box)?value.replace(new RegExp("\\s*"+DOMAIN.split(".")[0]+"(\\.com)?","gi"),""):value).trim();
+  while(new TextEncoder().encode(n).length>nameMax(box)) n=[...n].slice(0,-1).join("");
+  return n.trim();
+}
+$("name").oninput=()=>{$("preview").textContent=(shortName()+suffix("adddomain")).trim()};
+
+async function flash(){
+  if(!$("board").value) throw new Error("Pick your board first.");
+  const path=files()[$("board").value];
+  if(path.endsWith(".uf2")){
+    download(path);
+    log("Saved "+path.split("/").pop()+" to your Downloads folder. This has NOT flashed the board yet. "+resetHelp($("board").value)+" Then drag the file onto the USB drive that appears, wait for it to restart, then click “My board is already flashed”.");
+    return;
+  }
+  const res=await fetch(path); if(!res.ok) throw new Error("Couldn't read the firmware from this kit. Is the start window still open?");
+  const bytes=new Uint8Array(await res.arrayBuffer());
+  let data=""; for(let i=0;i<bytes.length;i+=8192) data+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  const {ESPLoader,Transport}=await import("./vendor/esptool-js-0.5.4.js");
+  const transport=new Transport(await navigator.serial.requestPort(),false);
+  try{
+    const loader=new ESPLoader({transport,baudrate:460800});
+    await loader.main(); log("Flashing. Don't unplug.");
+    await loader.writeFlash({fileArray:[{data,address:0}],flashSize:"keep",flashMode:"keep",flashFreq:"keep",eraseAll:$("erase").checked,compress:true});
+    await loader.after(); reveal(); log("Flashed. Unplug the board and plug it back in (if it has a battery, press reset instead), then do step 2.");
+  }finally{await transport.disconnect()}
+}
+
+// Opening the port at 1200 baud tells an nRF52 board to restart in update mode.
+async function dfumode(){
+  if(!dfuFor($("board").value)) throw new Error("Pick your board first.");
+  const p=await navigator.serial.requestPort();
+  const {Dfu}=await import("./dfu.js");
+  await Dfu.forceDfuMode(p);
+  log("The board is restarting in update mode. Wait 5 seconds, then click “2. Flash firmware” and pick it again (its name may have changed).");
+}
+
+async function dfuflash(){
+  const pack=dfuFor($("board").value);
+  if(!pack) throw new Error("Pick your board first.");
+  const p=await navigator.serial.requestPort();
+  const res=await fetch(pack); if(!res.ok) throw new Error("Couldn't read the firmware from this kit. Is the start window still open?");
+  const {Dfu}=await import("./dfu.js");
+  log("Flashing over USB. Don't unplug.");
+  let shown=0;
+  try{await new Dfu(p).dfuUpdate(await res.blob(),n=>{if(n>=shown+10||n===100&&shown<100){shown=n;log("  "+n+"%")}})}
+  catch(e){throw new Error("Flashing over USB failed: "+e.message+"\n"+resetHelp($("board").value)+" That puts the board in update mode. Then click “2. Flash firmware” again. If it keeps failing, use drag and drop.")}
+  reveal(); log("Flashed. Wait 10 seconds for the board to restart, then do step 2.");
+}
+
+// Leave the text terminal, send one app-protocol frame, then come back.
+async function frame(payload){
+  await write("+++MESHCORE-TERM-STOP"); await wait(1000); buf="";
+  const w=port.writable.getWriter();
+  await w.write(new Uint8Array([0x3c,payload.length&255,payload.length>>8,...payload])); w.releaseLock();
+  await wait(2000); const reply=buf;
+  await write("+++MESHCORE-TERM-START"); await wait(1000);
+  return reply;
+}
+async function setScope(){
+  const name=new Uint8Array(31); name.set(new TextEncoder().encode(SCOPE));
+  const key=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("#"+SCOPE))).slice(0,16);
+  const reply=await frame([63,...name,...key]); // 63: set default flood scope, answered by OK (0)
+  if(reply.includes(">\u0001\u0000\u0000")) log("ok: region scope "+SCOPE);
+  else showError("The region wasn't confirmed. After pairing, set your region to “"+SCOPE+"” in the phone app.");
+}
+async function scopeNow(){
+  const reply=await frame([64]); // 64: get default flood scope, answered by code 28 and the name
+  const at=reply.indexOf("\u001c"); return at<0?null:reply.slice(at+1,at+32).split("\u0000")[0];
+}
+async function setupCompanion(){
+  const name=$("name").value.trim(), pin=$("pin").value.trim(), lat=$("lat").value, lon=$("lon").value;
+  if(!name) throw new Error("Type your name first.");
+  if(!/^[1-9]\d{5}$/.test(pin)||pin==="123456") throw new Error("Pick a six-digit PIN that isn't 123456 and doesn't start with 0.");
+  talkingToCompanion=true; await open();
+  await cmd("set radio 910.525,62.5,7,5");
+  await cmd("set name "+name);
+  if(lat&&lon){await cmd("set lat "+(+lat)); await cmd("set lon "+(+lon))}
+  await cmd("set pin "+pin,true);
+  // Some boards come up with Bluetooth off, and then never show on the phone.
+  // Its 2.4 GHz radio has to be on first; boards without that switch just refuse it.
+  await cmd("set 2.4ghz on").catch(()=>{});
+  await cmd("set bluetooth on").catch(()=>log("Couldn't turn Bluetooth on. If your phone can't find the board, use Check or change settings."));
+  if(SCOPE) await setScope();
+  await write("reboot"); await wait(500); await close();
+  log("Done. Your companion is restarting. Now pair it in the phone app"+(THUMB?".":" and add #mbsmesh."));
+}
+
+async function setup(){
+  if(companion()) return setupCompanion();
+  const name=shortName(), lat=$("lat").value, lon=$("lon").value, pw=$("pw").value;
+  if(!name||!pw) throw new Error("Fill in the name and admin password first.");
+  if(!!lat!==!!lon) throw new Error("Fill in both latitude and longitude, or neither.");
+  talkingToCompanion=false; await open();
+  for(const c of SETTINGS) await cmd(c);
+  // Only boards with a radio front-end amplifier have this switch; the others refuse it.
+  await cmd("set radio.fem.rxgain off").catch(()=>log("This board has no receive amplifier switch. Setup continues."));
+  // Low-battery warnings, sent to #repeaters within the home region. A board without the feature still finishes setup.
+  await cmd("set battery.alert on "+HOME).then(()=>log("Low-battery alerts will go to the #repeaters channel."),
+    ()=>log("Couldn't turn on low-battery alerts on this board. Setup continues."));
+  const [tx,direct]=$("delay").value.split(",");
+  await cmd("set txdelay "+tx); await cmd("set direct.txdelay "+direct);
+  await cmd("set name "+name+suffix("adddomain"));
+  if(lat){await cmd("set lat "+(+lat)); await cmd("set lon "+(+lon))} else log("No location set. Add it later with Check or change settings.");
+  await cmd("password "+pw,true);
+  await cmd("time "+Math.floor(Date.now()/1000)).catch(()=>log("Clock not changed."));
+  expected=await publicKey();
+  await write("reboot"); await wait(500); await close();
+  $("verify").disabled=false; log("Rebooting. Wait 10 seconds, then click Verify.");
+}
+
+async function verify(){
+  talkingToCompanion=false; await open();
+  if(await publicKey()!==expected) throw new Error("Key doesn't match. Don't deploy yet.");
+  await cmd("advert"); log("Done. ID "+expected.slice(0,4).toUpperCase()+"\n"+expected+"\nThis ID was not checked against other repeaters. Note it down and check it when you're back online.");
+}
+
+// ---- Check or change a board that is already running ----
+const tcomp=()=>$("trole").value==="companion";
+for(const o of $("delay").options) $("tdelay").add(new Option(o.text,o.value));
+$("trole").onchange=()=>{
+  const c=tcomp();
+  for(const e of document.querySelectorAll(".trep"))e.hidden=c;
+  for(const e of document.querySelectorAll(".tcomp"))e.hidden=!c;
+  $("tname").maxLength=31; $("tname").value="";
+  if(c) $("tnamelabel").textContent="Name"; else naming();
+  $("secretword").textContent=c?"PIN":"password";
+  $("results").hidden=true;
+};
+
+// Ask the board one question. Returns null if it can't answer.
+async function ask(t){
+  await send(t);
+  const reply=buf.replaceAll(t,"");
+  const m=reply.match(/^[ \t]*(?:->[ \t]*)?>[ \t]?(.*?)[ \t\r]*$/m);
+  return m&&!/ERROR|Error|unknown/.test(m[0])?m[1]:null;
+}
+async function askText(t){
+  await send(t);
+  const reply=buf.replaceAll(t,"");
+  return /ERROR|Error|unknown|Err -/.test(reply)?null:reply.replace(/^[ \t]*->[ \t]?/m,"");
+}
+function same(have,want){
+  const a=have.replace(/%\s*$/,"").split(","), b=want.split(","); // duty cycle answers as "100.0%"
+  return a.length===b.length&&a.every((x,i)=>{
+    const y=b[i];
+    return x.trim()!==""&&y!==""&&!isNaN(x)&&!isNaN(y)?Math.abs(x-y)<0.001:x.trim()===y.trim();
+  });
+}
+function row(text,fix){
+  const label=document.createElement("label");
+  if(fix){const box=document.createElement("input");box.type="checkbox";box.checked=true;box.fix=fix;label.append(box," ")}
+  label.append(text); $("report").append(label);
+}
+
+async function regionsWrong(){
+  const tree=await askText("region"), home=await askText("region home");
+  if(tree===null||home===null) return null;
+  const path=[], found={};
+  for(const line of tree.split(/\r?\n/)){
+    const m=line.match(/^( *)([^\s^]+)(\^?)( F)?\s*$/); if(!m) continue;
+    const depth=m[1].length; path.length=depth; found[m[2]]={parent:path[depth-1],flood:!!m[4]}; path[depth]=m[2];
+  }
+  const want={"midwest":"*","mi":"midwest","mi-central":"mi",[HOME]:"mi-central"};
+  const ok=found["*"]?.flood && Object.entries(want).every(([n,p])=>found[n]?.parent===p&&found[n].flood) && new RegExp("home is (now )?"+HOME+"\\b").test(home);
+  return !ok;
+}
+
+async function check(){
+  const c=tcomp(); $("results").hidden=true; $("report").textContent="";
+  talkingToCompanion=c; await open();
+  let good=0, bad=0, unread=0;
+  const compare=async(command)=>{
+    const [,key,...rest]=command.split(" "), want=rest.join(" "), have=await ask("get "+key);
+    if(have===null){unread++; row("? "+key+": couldn't read it")}
+    else if(same(have,want)) good++;
+    else{bad++; row(key+" is "+(have||"blank")+", "+GROUP+" uses "+(want||"blank"),[command])}
+  };
+  const name=await ask("get name"), lat=await ask("get lat"), lon=await ask("get lon");
+  for(const s of c?SETTINGS.filter(x=>x.startsWith("set radio ")):SETTINGS.filter(x=>x.startsWith("set "))) await compare(s);
+  if(c){
+    const bt=await askText("get bluetooth");
+    if(bt&&/^\s*>?\s*(bluetooth\s+)?off\b/i.test(bt)){bad++; row("Bluetooth is off, so your phone can't find this board",["set 2.4ghz on","set bluetooth on"])}
+    else if(bt&&/^\s*>?\s*(bluetooth\s+)?on\b/i.test(bt)) good++;
+    else{unread++; row("? Bluetooth: couldn't read it")}
+    if(SCOPE){
+      const have=await scopeNow();
+      if(have===null){unread++; row("? Region: couldn't read it")}
+      else if(have===SCOPE) good++;
+      else{bad++; row("Region is "+(have||"blank")+", "+GROUP+" uses "+SCOPE,["scope"])}
+    }
+  }
+  if(!c){
+    const wrong=await regionsWrong();
+    const alerts=await ask("get battery.alert");
+    if(alerts===null){unread++; row("? Battery alerts: couldn't read them")}
+    else if(/^on\b/i.test(alerts.trim())) good++;
+    else{bad++; row("Low-battery alerts are off",["set battery.alert on "+HOME])}
+    const gain=await ask("get radio.fem.rxgain"); // boards without the amplifier switch give no answer
+    if(gain!==null&&/^on\b/i.test(gain.trim())){bad++; row("Receive amplifier (radio.fem.rxgain) is on, "+GROUP+" uses off",["set radio.fem.rxgain off"])}
+    else if(gain!==null&&/^off\b/i.test(gain.trim())) good++;
+    if(wrong===null){unread++; row("? Regions: couldn't read them")}
+    else if(wrong){bad++; row("Regions don't match midwest → mi → mi-central → "+HOME,SETTINGS.filter(x=>x.startsWith("region ")))}
+    else good++;
+    if(suffix("tadddomain")&&name!==null&&!name.toLowerCase().includes(DOMAIN)) row("! The name doesn't end in "+DOMAIN+". Change it below if you want to.");
+    const tx=await ask("get txdelay"), direct=await ask("get direct.txdelay");
+    if(tx!==null&&direct!==null){
+      const match=[...$("delay").options].find(o=>same(tx+","+direct,o.value));
+      row("Timing: txdelay "+tx+", direct "+direct+" ("+(match?match.text:"custom")+"). Left alone unless you choose a site type below.");
+    }
+    const id=(await ask("get public.key"))?.toLowerCase();
+    if(id) row("ID "+id.slice(0,4).toUpperCase()+" (not checked for duplicates offline)");
+  }
+  $("summary").textContent=(name??"This board")+(lat!==null&&lon!==null?" at "+(+lat).toFixed(4)+", "+(+lon).toFixed(4):"")+
+    ": "+good+" match, "+bad+" differ"+(unread?", "+unread+" couldn't be read":"")+".";
+  $("results").hidden=false;
+  // Put the findings in the message box too, so one copy holds everything.
+  log($("summary").textContent); for(const e of $("report").children) log("  "+e.textContent.trim());
+  log("Check finished. Nothing was changed.");
+}
+
+async function apply(){
+  const c=tcomp(), cmds=[...$("report").querySelectorAll("input:checked")].flatMap(b=>b.fix);
+  const secret=[];
+  const name=c?$("tname").value.trim():shortName($("tname").value,"tadddomain"), lat=$("tlat").value, lon=$("tlon").value;
+  if(name) cmds.push("set name "+name+(c?"":suffix("tadddomain")));
+  if(!!lat!==!!lon) throw new Error("Fill in both latitude and longitude, or neither.");
+  if(lat) cmds.push("set lat "+(+lat),"set lon "+(+lon));
+  if(c){
+    const pin=$("tpin").value.trim();
+    if(pin&&(!/^[1-9]\d{5}$/.test(pin)||pin==="123456")) throw new Error("Pick a six-digit PIN that isn't 123456 and doesn't start with 0.");
+    if(pin) secret.push("set pin "+pin);
+  }else{
+    if($("tdelay").value){const [tx,direct]=$("tdelay").value.split(",");cmds.push("set txdelay "+tx,"set direct.txdelay "+direct)}
+    if($("tpw").value) secret.push("password "+$("tpw").value);
+  }
+  if(!cmds.length&&!secret.length) throw new Error("Nothing to change. Tick a difference or fill in a box.");
+  talkingToCompanion=c; await open();
+  for(const x of cmds) if(x==="scope") await setScope(); else await cmd(x).catch(e=>{if(x!=="set 2.4ghz on")throw e});
+  for(const x of secret) await cmd(x,true);
+  await write("reboot"); await wait(500); await close();
+  $("results").hidden=true; $("tpw").value=$("tpin").value="";
+  log("Changes sent. The board is restarting. Check it again in about 10 seconds.");
+}
+
+naming();
+for(const [id,fn] of Object.entries({flash,dfumode,dfuflash,setup,verify,check,apply})) $(id).onclick=async()=>{
+  if(!agreed()) return;
+  if(!navigator.serial) return log("This browser can't talk to USB boards. Use Chromium, Chrome or Edge.");
+  $(id).disabled=true;
+  try{await fn()}catch(e){showError(/device has been lost/i.test(e.message)?"The USB connection to the board dropped. "+wake():e.message)}finally{if(port)await close();$(id).disabled=false}
+};
+$("role").value="repeater";
+$("noserial").hidden=!!navigator.serial;
+</script></body></html>
