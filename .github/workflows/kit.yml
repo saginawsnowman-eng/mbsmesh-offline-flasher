@@ -34,10 +34,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
-    steps:
+    steps: &test-steps
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
@@ -57,9 +57,18 @@ jobs:
         if: runner.os == 'Windows'
         run: Expand-Archive dist/MBSmesh-offline-flasher.zip unpacked
       - run: python tests/kit.py unpacked/MBSmesh-offline-flasher dist
+  test-mac:
+    needs: build
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps: *test-steps
   publish:
-    needs: test
-    if: github.ref == 'refs/heads/main'
+    needs: [test, test-mac]
+    # GitHub sometimes has no free Mac and gives up ("cancelled"). That alone shouldn't hold back an
+    # update, but a Mac test that ran and failed does.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && needs.test.result == 'success'
+      && contains(fromJSON('["success", "cancelled"]'), needs.test-mac.result)
     runs-on: ubuntu-latest
     permissions:
       contents: write

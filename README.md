@@ -82,7 +82,8 @@ Questions? Email flasher@mbsmesh.com.
 
 GitHub Actions (`.github/workflows/kit.yml`) runs on every push and every Monday. It downloads the newest
 firmware, builds the kit, and tests the launchers, flashing and updating on Linux, Mac and Windows with a
-pretend board. If all of that passes on `main` and something changed, it publishes a release. The Update
+pretend board. If all of that passes on `main` and something changed, it publishes a release.
+The one exception: when GitHub has no free Mac to test on, it publishes without the Mac test. The Update
 launchers download the latest release.
 
 - **When the online flasher's settings change**, the "Settings match the online flasher" job fails and lists
