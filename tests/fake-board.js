@@ -1,7 +1,10 @@
 // A pretend USB board for the page to talk to: text commands, nRF52 update mode, and ESP32 flashing.
 (()=>{
 const enc=new TextEncoder(),dec=new TextDecoder();window.sent=[];window.fakeMode='cli';
-const state={'public.key':'ab12'+'cd'.repeat(30),'bluetooth':'on'};
+const state={'public.key':'0769f3ddac93dae40cc11fc1fcdf25a21b26b4fbf145e7447f3e0325cae1a3da',
+ // Made up for these tests; never a real board's key.
+ 'prv.key':'e86d42153a482aaf25daf469616cf65664ee9f6a68b019c35b06557b8911997f44b3cdaa8f79c2560d457d49ac66fe11fb609f3189fcbe3aefe5facaee665242','bluetooth':'on'};
+window.fakeState=state;
 const slip=a=>{const o=[0xC0];for(const x of a)x===0xC0?o.push(0xDB,0xDC):x===0xDB?o.push(0xDB,0xDD):o.push(x);o.push(0xC0);return new Uint8Array(o)};
 const unslip=(st,data,cb)=>{for(const x of data){if(x===0xC0){if(st.f&&st.f.length){cb(new Uint8Array(st.f));st.f=null}else st.f=[]}else if(st.f){if(st.e){st.f.push(x===0xDC?0xC0:0xDB);st.e=0}else if(x===0xDB)st.e=1;else st.f.push(x)}}};
 window.dfu={bytes:0,parts:[],hash(){const u=new Uint8Array(this.bytes);let o=0;for(const p of this.parts){u.set(p,o);o+=p.length}return crypto.subtle.digest('SHA-256',u).then(h=>[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join(''))}};
@@ -21,7 +24,8 @@ class Port{
  async setSignals(x){if(fakeMode==='esp'&&x.requestToSend===false&&!esp.stub)setTimeout(()=>{try{this.c.enqueue(enc.encode('ESP-ROM:esp32s3\r\nboot:0x0 (DOWNLOAD(USB/UART0))\r\nwaiting for download\r\n'))}catch{}},50)} async getSignals(){return{}} addEventListener(){} removeEventListener(){}
 }
 function cli(t,out){sent.push(t);let r='OK';const g=t.match(/^get (\S+)/),s=t.match(/^set (\S+) ?(.*)$/);
- if(t==='ver')r='v1.19.0.2-fake';else if(g)r=g[1]in state?'> '+state[g[1]]:'ERROR unknown';else if(s){state[s[1]]=s[2];if(s[1]==='battery.alert')state[s[1]]='on '+HOMEv()}
+ if(t==='ver')r='v1.19.0.2-fake';else if(window.oldFirmware&&/guest on$/.test(t))r='ERROR unknown';else if(s&&/txdelay$/.test(s[1])&&+s[2]>2)r='Error, must be 0-2';
+ else if(t.startsWith('password '))state.password=t.slice(9);else if(g)r=g[1]in state?'> '+state[g[1]]:'ERROR unknown';else if(s){state[s[1]]=s[2];if(s[1]==='battery.alert')state[s[1]]='on '+HOMEv()}
  else if(t==='region')r='\n* F\n midwest F\n  mi F\n   mi-central F\n    '+HOMEv()+'^ F';else if(t==='region home')r='home is '+HOMEv();
  setTimeout(()=>out(t+'\r\n  -> '+r+'\r\n'),5)}
 const HOMEv=()=>location.pathname==='/thumb'?'thumb':'mbs';

@@ -66,6 +66,11 @@ if you can, because it starts faster. On Linux, sticks formatted for Windows nee
 The settings sent to boards are the same. Thumb Mesh settings are at http://localhost:8096/thumb.
 The board's clock is set from this computer's clock, so check the computer's time first.
 
+## Backups
+
+At the end of setup the page offers a backup file with the board's private key, password or PIN, and
+settings. **Keep it private**: anyone who has it can copy the board's identity. It stays on this computer.
+
 ## If something goes wrong
 
 - **The board isn't in the browser's list.** Try another cable (some only charge). On Linux, run
